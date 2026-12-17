@@ -11,6 +11,9 @@
 #   (Settings → Secrets and variables → Actions). Sem eles, os testes são PULADOS (skip) e a
 #   esteira segue verde até você configurá-los.
 # - `registrar-deploy` (só no main) registra a versão, move o alias champion e faz o deploy.
+#
+# Dependências: uv + uv.lock (Python 3.12 do .python-version). Cada job instala só o grupo de
+# que precisa (`ci` ou `deploy`, definidos no pyproject.toml), sem torch/sentence-transformers.
 
 name: CI/CD do Agente (LLMOps)
 
@@ -30,17 +33,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Configurar Python
-        uses: actions/setup-python@v5
+      - name: Configurar uv
+        uses: astral-sh/setup-uv@v10.4.2
         with:
-          python-version: "3.11"
-      - name: Instalar dependências mínimas
-        run: pip install mlflow
+          enable-cache: true
+      - name: Instalar dependências (grupo ci do uv.lock)
+        run: uv sync --locked --only-group ci
       - name: Compilar o pacote e importar a configuração
         working-directory: aula-07
         run: |
-          python -m py_compile agente/*.py src/*.py
-          python - <<'PY'
+          uv run --no-sync python -m py_compile agente/*.py src/*.py
+          uv run --no-sync python - <<'PY'
           import sys; sys.path.insert(0, ".")
           from agente.config import MODELO_UC, INDICE_POLITICAS, FUNC_STATUS_PEDIDO
           print("config OK ->", MODELO_UC, INDICE_POLITICAS, FUNC_STATUS_PEDIDO)
@@ -52,12 +55,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Configurar Python
-        uses: actions/setup-python@v5
+      - name: Configurar uv
+        uses: astral-sh/setup-uv@v10.4.2
         with:
-          python-version: "3.11"
-      - name: Instalar dependências
-        run: pip install -U mlflow databricks-langchain databricks-vectorsearch unitycatalog-ai pytest
+          enable-cache: true
+      - name: Instalar dependências (grupo ci do uv.lock)
+        run: uv sync --locked --only-group ci
       - name: Gate de aprovação (pytest — exit != 0 bloqueia o PR)
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
@@ -70,7 +73,7 @@ jobs:
           if [ -z "${DATABRICKS_HOST}" ]; then
             echo "::warning::Sem segredos do Databricks — os testes do gate serão PULADOS."
           fi
-          pytest aula-07/src/04_gate_aprovacao.py -v -ra
+          uv run --no-sync pytest aula-07/src/04_gate_aprovacao.py -v -ra
 
   # 3) REGISTRAR + DEPLOY — só no main e só se o gate passou (governança do champion).
   registrar-deploy:
@@ -79,12 +82,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Configurar Python
-        uses: actions/setup-python@v5
+      - name: Configurar uv
+        uses: astral-sh/setup-uv@v10.4.2
         with:
-          python-version: "3.11"
-      - name: Instalar dependências de deploy
-        run: pip install -U mlflow databricks-langchain databricks-vectorsearch unitycatalog-ai databricks-agents
+          enable-cache: true
+      - name: Instalar dependências de deploy (grupo deploy do uv.lock)
+        run: uv sync --locked --only-group deploy
       - name: Registrar a nova versão, mover o alias champion e fazer o deploy
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
@@ -100,5 +103,5 @@ jobs:
             echo "  agents.deploy(MODELO_UC, nova_versao)           # Model Serving"
           else
             echo "Gate verde no main -> registrar no Unity Catalog, promover o alias e fazer deploy."
-            # python aula-07/src/05_serving_deploy.py   # registro/deploy (ver o script)
+            # uv run --no-sync python aula-07/src/05_serving_deploy.py   # registro/deploy (ver o script)
           fi

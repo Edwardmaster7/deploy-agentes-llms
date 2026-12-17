@@ -194,28 +194,26 @@ de controlar e escalar).
 
 ## Como preparar o ambiente
 
-1. **Python 3.12.**
-
-2. **Crie um ambiente virtual e instale as dependências** (na raiz do repositório):
-
-   ```bash
-   python3.12 -m venv .venv
-   ```
+1. **Instale o [uv](https://docs.astral.sh/uv/getting-started/installation/)** (gerenciador de
+   pacotes e ambientes Python):
 
    ```bash
-   source .venv/bin/activate
+   curl -LsSf https://astral.sh/uv/install.sh | sh   # ou: brew install uv
    ```
+
+2. **Crie o ambiente e instale as dependências** (na raiz do repositório):
 
    ```bash
-   pip install -r requirements.txt
+   uv sync
    ```
 
-   A instalação leva alguns minutos: são muitas bibliotecas e o `pip` precisa conferir a
-   compatibilidade entre elas.
+   O `uv` lê o `pyproject.toml`, baixa o **Python 3.12** se ele não estiver instalado (a versão
+   fica fixada no `.python-version`), cria a pasta `.venv` e instala as versões exatas do
+   `uv.lock`. Para usar o ambiente, rode os comandos com `uv run` (ex.: `uv run pytest`) ou
+   ative-o com `source .venv/bin/activate`.
 
-   > Se aparecer `Could not find a version that satisfies the requirement databricks-connect`,
-   > o ambiente foi criado com outra versão do Python. Confira com `python --version`, apague a
-   > pasta `.venv` e crie de novo com `python3.12`.
+   > Opcionais da Aula 06 (`databricks-sdk`, `agentops`, `opentelemetry-sdk`):
+   > `uv sync --extra observabilidade`. Para adicionar uma biblioteca nova: `uv add <pacote>`.
 
 3. **Configure as chaves de cada aula.** As pastas `aula-02/` a `aula-08/` têm um arquivo
    `.env.example` explicando o que preencher (a Aula 01 usa o `.env.example` da raiz). Copie para

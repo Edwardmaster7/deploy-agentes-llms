@@ -1,0 +1,78 @@
+[project]
+name = "deploy-agentes-llms"
+version = "0.1.0"
+description = "Material das aulas de deploy de agentes e LLMs (LangChain, Databricks, MLflow)."
+readme = "README.md"
+# databricks-connect 17.0.x (via unitycatalog-ai[databricks]) exige Python 3.12
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # Núcleo LangChain (orquestração e agentes)
+    "langchain>=1.0.0",
+    "langchain-anthropic>=0.3.0",
+    "langchain-openai>=0.2.0",
+
+    # Utilitários
+    "python-dotenv>=1.0.0",
+
+    # Aula 04 — embeddings, busca vetorial e APIs (RAG / tool use)
+    "numpy>=1.24.0",
+    "sentence-transformers>=2.2.0",
+    "faiss-cpu>=1.7.4",
+    "requests>=2.31.0",
+
+    # Aula 05 — segurança e guardrails com Databricks AI Gateway
+    # Os endpoints do Databricks Model Serving (gpt-oss-20b) têm API compatível com OpenAI,
+    # então o notebook usa ChatOpenAI (langchain-openai, já listado acima).
+
+    # Aula 06 — avaliação, monitoramento e observabilidade
+    "mlflow>=3.6.0", # mlflow.genai.evaluate, scorers, invoke_judge_model e MLflow Tracing
+
+    # Aula 07 — LLMOps: ResponsesAgent + UC tools, Vector Search, registry, CI/CD, serving
+    "databricks-langchain>=0.20.0",          # ChatDatabricks, UCFunctionToolkit, VectorSearchRetrieverTool
+    "databricks-vectorsearch>=0.75",         # VectorSearchClient (RAG)
+    "unitycatalog-ai[databricks]>=0.3.2",    # DatabricksFunctionClient: UC Functions como tools
+    "databricks-connect>=17.0,<17.1",        # vem pelo unitycatalog-ai[databricks]; exige Python 3.12
+    "protobuf>=5.29.5,<6",                   # o databricks-vectorsearch exige protobuf<6
+    "grpcio-status>=1.71.2,<1.72",           # última linha compatível com protobuf<6
+    "mcp<2",                                 # o mcp 2.x quebra o import do databricks-langchain
+
+    # Aula 08 — sistemas multi-agente (subagentes e router)
+    "langgraph>=0.2.0", # StateGraph + Send (fan-out paralelo) na arquitetura de router
+]
+
+[project.optional-dependencies]
+# Opcionais da Aula 06 — instale com: uv sync --extra observabilidade
+observabilidade = [
+    "databricks-sdk>=0.30.0",     # cliente do Databricks Model Serving
+    "agentops>=0.3.0",            # telemetria/observabilidade nativa de agentes
+    "opentelemetry-sdk>=1.25.0",  # tracing padrão (GenAI semantic conventions)
+]
+
+[dependency-groups]
+# Instalado por padrão no `uv sync`
+dev = [
+    "pytest>=8.0.0",     # gate de aprovação (testes unitários do agente) — Aula 07 + CI
+    # Notebooks: só o kernel (o metapacote `jupyter` puxa `jupyter-server`, bloqueado no proxy da Databricks)
+    "ipykernel>=6.0.0",
+    "nbconvert>=7.0.0",
+]
+# Esteira da Aula 07 (.github/workflows/ci-cd-agente.yml) — instalada com `uv sync --only-group`,
+# sem o restante do projeto (evita baixar torch/sentence-transformers no runner).
+# As versões saem do mesmo uv.lock, então valem as restrições de protobuf/grpcio/mcp acima.
+ci = [
+    "mlflow>=3.6.0",
+    "databricks-langchain>=0.20.0",
+    "databricks-vectorsearch>=0.75",
+    "unitycatalog-ai>=0.3.2",
+    "pytest>=8.0.0",
+]
+deploy = [
+    { include-group = "ci" },
+    "databricks-agents>=1.1.0", # agents.deploy() para Model Serving
+]
+
+[tool.uv]
+# Repositório de aulas, não um pacote instalável
+package = false
+# `uv sync` local instala só o grupo dev; ci/deploy são usados pela esteira
+default-groups = ["dev"]

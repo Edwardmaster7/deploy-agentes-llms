@@ -51,8 +51,8 @@ recursos governados:
 1. **Python 3.12** e as dependências (a partir da raiz do repositório):
 
    ```bash
-   pip install -r requirements.txt   # mlflow, databricks-langchain, databricks-vectorsearch,
-                                      # unitycatalog-ai, pytest (databricks-agents é instalado no notebook)
+   uv sync   # mlflow, databricks-langchain, databricks-vectorsearch,
+             # unitycatalog-ai, pytest (databricks-agents é instalado no notebook)
    ```
 
 2. **Credenciais e recursos do Databricks** — copie o template e preencha:
